@@ -15,12 +15,83 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
-      <div id="data-table"></div>
+      <div class="card-head">
+        <h2>在仓数据 · 配比旁证链</h2>
+        <button type="button" id="btn-refresh">刷新</button>
+      </div>
+      <p class="form-hint">
+        徽标口径：<span class="badge ok">新配已旁证</span> 正式票挂有效见证边；
+        <span class="badge base">建档基线配</span> 浇筑原配基线票；
+        <span class="badge bad">无旁证新配·禁落号</span> 活配与正式票/旁证边对不上，拆模与标养链同拒。
+      </p>
+      <div class="table-wrap" id="data-table"></div>
     </section>
+
     <section class="card">
-      <h2>本工序写入</h2>
+      <h2>改配比（甲路径）· 同事务写新配比 + 挂见证旁证边</h2>
+      <form id="mix-change-form" class="grid-form" data-write-only>
+        <label>浇筑单 cast_no
+          <select name="cast_no" id="mix-cast-no" required></select>
+        </label>
+        <label>新配比 new_mix<input name="new_mix" id="mix-new" type="text" placeholder="如 MIX-2026-02" required /></label>
+        <label>基准配 expected_mix（并发版本闸）<input name="expected_mix" id="mix-expected" type="text" placeholder="选中浇筑单的当前活配" /></label>
+        <label>见证人 witness_name<input name="witness_name" id="wit-name" type="text" placeholder="如 赵见证" required /></label>
+        <label>旁证凭据 witness_ref<input name="witness_ref" id="wit-ref" type="text" placeholder="如 WIT-2026-0001" required /></label>
+        <label>旁证说明 witness_note<input name="witness_note" id="wit-note" type="text" placeholder="浇筑现场旁站记录编号/说明" /></label>
+        <label>改配原因 reason<input name="reason" id="mix-reason" type="text" placeholder="工艺调整原因" /></label>
+        <button type="submit" data-write-only>同事务改配并挂旁证边</button>
+      </form>
+      <p class="form-hint">铁律：旁证（见证人 + 旁证凭据）为空则新配比<strong>不进正式</strong>——cast_batch.mix、正式修订票、旁证边一概不动，拒因写入下方浇筑详情；写边途中失败整笔回滚。同模具并发双改配至多一路成功，败路返回 409 冲突。</p>
+    </section>
+
+    <section class="card">
+      <h2>浇筑详情 · 旁证附页 · 拒因</h2>
+      <div class="row">
+        <label>浇筑单 cast_no / id<input id="detail-ref" placeholder="如 CAST-01 或 1" /></label>
+        <button type="button" id="btn-detail">查看详情</button>
+      </div>
+      <div id="cast-detail" class="muted" style="margin-top:10px">输入浇筑单号后查看：门闩结论、修订票史（旧配归档只读）、旁证附页边、改配拒因。</div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>旁证边跨表联查 · 双写账实对账</h2>
+        <button type="button" id="btn-reconcile">执行对账</button>
+      </div>
+      <div id="reconcile-out" class="muted">对账口径 R1 边→票互挂同配；R2 改配活跃票必有有效边；R3 活配=活跃票；R4 乙路径双轨影子票账实；R5 拆模快照票一致。</div>
+    </section>
+
+    <section class="card">
+      <h2>乙路径 · 改配意图旁路账册（双写 book/reality 两轨影子票）</h2>
+      <form id="intent-form" class="grid-form" data-write-only>
+        <label>浇筑单 cast_no<input name="cast_no" id="intent-cast-no" type="text" placeholder="如 CAST-01" required /></label>
+        <label>意图新配 target_mix<input name="target_mix" id="intent-target" type="text" placeholder="如 MIX-BETA-NEW" required /></label>
+        <label>意图原因 reason<input name="reason" id="intent-reason" type="text" /></label>
+        <label>旁证见证人（可升正时补）<input name="witness_name" id="intent-wit-name" type="text" /></label>
+        <label>旁证凭据（可升正时补）<input name="witness_ref" id="intent-wit-ref" type="text" /></label>
+        <button type="submit" data-write-only>提交意图（双写影子票，正式零改）</button>
+      </form>
+      <p class="form-hint">意图阶段正式 casts 与旁证边零改；升正才复用甲路径同一事务内核写正式新配+边，旧配归档，两轨票转 promoted。</p>
+      <div class="table-wrap" id="intent-table" style="margin-top:10px"></div>
+      <div class="inline-row" style="margin-top:10px" data-write-only>
+        <form id="promote-form" class="inline-row" style="flex:2" data-write-only>
+          <label>升正意图 id<input name="promote-id" id="promote-id" type="number" min="1" required /></label>
+          <label>补证见证人<input name="witness_name" id="promote-name" type="text" placeholder="意图未带旁证时必填" /></label>
+          <label>补证凭据<input name="witness_ref" id="promote-ref" type="text" placeholder="如 WIT-LATE-01" /></label>
+          <button type="submit" class="btn-mini">带旁证升正</button>
+        </form>
+        <form id="reject-form" class="inline-row" style="flex:1" data-write-only>
+          <label>驳回意图 id<input name="reject-id" id="reject-id" type="number" min="1" required /></label>
+          <label>驳回原因<input name="reason" id="reject-reason" type="text" placeholder="工艺撤单" /></label>
+          <button type="submit" class="btn-mini btn-ghost">驳回并 void 影子票</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>本工序建档写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>cast_no<input name="cast_no" type="text" required /></label>
         <label>mix<input name="mix" type="text" required /></label>
@@ -29,7 +100,9 @@
         <label>note<input name="note" type="text" /></label>
         <button type="submit" data-write-only>提交写入</button>
       </form>
+      <p class="form-hint">建档即立原配基线票（create-baseline）；基线配可直接进入后续工序，之后每次改配必须挂旁证边。</p>
     </section>
+
     <section class="card">
       <h2>工序汇总</h2>
       <pre id="summary-box" class="mono"></pre>

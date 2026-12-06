@@ -1,16 +1,21 @@
 # -*- coding: utf-8 -*-
-"""混凝土试块养护台 · 标养入池（入窑/釉系/适航/测厚/溶样/扣留匣 禁同骨）。"""
+"""混凝土试块养护台 · 标养入池（入窑/釉系/适航/测厚/溶样/扣留匣 禁同骨）。
+
+列表徽标沿 池 -> 拆模编号 -> 浇筑 -> 旁证集合 跨表联查：
+无旁证新配只给“无假新配徽·旁证缺失”，绝不显示绿色新配徽。
+"""
 from __future__ import annotations
 
 from typing import Any
 
 from db import audit, connect, now_iso
+from services import mix_witness
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM std_pool ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+    return mix_witness.decorate_pools([dict(r) for r in rows])
 
 
 def get_item(item_id: int) -> dict[str, Any] | None:

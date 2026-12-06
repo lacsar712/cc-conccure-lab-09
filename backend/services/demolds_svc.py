@@ -1,16 +1,23 @@
 # -*- coding: utf-8 -*-
-"""混凝土试块养护台 · 拆模编号（入窑/釉系/适航/测厚/溶样/扣留匣 禁同骨）。"""
+"""混凝土试块养护台 · 拆模编号（入窑/釉系/适航/测厚/溶样/扣留匣 禁同骨）。
+
+落号门闩：create_item 先经 mix_witness.ensure_demold_allowed 回读该模具的
+旁证集合（活配 == active 修订票 == valid 旁证边）。无旁证新配一律拒绝落号，
+绝不刷成可落号假绿；落号时把当时正式配与修订票快照到 demold_mark，
+拆模历史因此对得上改前配、也读得到改后旁证集合。
+"""
 from __future__ import annotations
 
 from typing import Any
 
 from db import audit, connect, now_iso
+from services import mix_witness
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM demold_mark ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+    return mix_witness.decorate_demolds([dict(r) for r in rows])
 
 
 def get_item(item_id: int) -> dict[str, Any] | None:
@@ -33,10 +40,16 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     if data.get("status") in (None, ""):
         raise ValueError("status不能为空")
 
+    # 旁证门闩：回读该 cast_no 的旁证集合；无旁证新配直接拒，不落号、不刷假绿。
+    allowed = mix_witness.ensure_demold_allowed(data["cast_no"])
+    data["mix_snapshot"] = allowed["mix_snapshot"]
+    data["mix_revision_id"] = allowed["mix_revision_id"]
+
     data["created_at"] = now_iso()
     data["updated_at"] = now_iso()
     data["actor"] = actor or data.get("actor") or "system"
-    cols = ['demold_no', 'cast_no', 'mark_code', 'status', 'note', 'actor', 'created_at', 'updated_at']
+    cols = ['demold_no', 'cast_no', 'mark_code', 'status', 'note', 'actor',
+            'created_at', 'updated_at', 'mix_snapshot', 'mix_revision_id']
     values = [data.get(c) for c in cols]
     ph = ", ".join("?" for _ in cols)
     with connect() as conn:
@@ -46,11 +59,19 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
         )
         conn.commit()
         item_id = int(cur.lastrowid)
-    audit("demold_mark", item_id, "create", "拆模编号写入", actor)
+    audit("demold_mark", item_id, "create",
+          f"拆模编号写入；快照配比={data['mix_snapshot']} 修订票={data['mix_revision_id']}", actor)
     item = get_item(item_id)
     if not item:
         raise ValueError("写入后读取失败")
     return item
+
+
+def preflight(cast_no: str) -> dict[str, Any]:
+    """拆模页旁证预检（只读，不抛异常）：返回门闩结论与应快照的配比。"""
+    guard = mix_witness.preflight_cast(cast_no)
+    guard["allowed"] = bool(guard.get("ok"))
+    return guard
 
 
 def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:

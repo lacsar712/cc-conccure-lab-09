@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from importlib import import_module
 from pathlib import Path
 import os
@@ -128,6 +129,132 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         except PermissionError:
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
+
+    # ================= 配比改配 · 见证旁证域（conccure-09）=================
+    from services import casts_svc, demolds_svc, mix_ledger, mix_witness
+
+    def _auth_write():
+        return require_write(req)
+
+    def _auth_read():
+        return require_login(req)
+
+    def _mix_http_error(exc: Exception):
+        if isinstance(exc, mix_witness.MixConflictError):
+            return json_bytes({"error": str(exc), "code": exc.code}, 409) + (None, None, None)
+        if isinstance(exc, mix_witness.MixGuardError):
+            return json_bytes({"error": str(exc), "code": exc.code}, 400) + (None, None, None)
+        if isinstance(exc, PermissionError):
+            return json_bytes({"error": str(exc)}, 403) + (None, None, None)
+        if isinstance(exc, ValueError):
+            status = 404 if "不存在" in str(exc) else 400
+            return json_bytes({"error": str(exc)}, status) + (None, None, None)
+        raise exc
+
+    # 甲路径：改配比 + 同事务挂见证旁证边（旁证空 -> 400 且正式不改）
+    if method == "POST" and (
+        path == "/api/casts/mix-change"
+        or re.fullmatch(r"/api/casts/\d+/mix-change", path)
+    ):
+        try:
+            u = _auth_write()
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        body = dict(body or {})
+        m_id = re.fullmatch(r"/api/casts/(\d+)/mix-change", path)
+        if m_id and not body.get("cast_id") and not body.get("cast_no"):
+            body["cast_id"] = int(m_id.group(1))
+        try:
+            detail = casts_svc.change_mix(body, u["username"])
+        except Exception as e:  # 门闩/冲突/参数 -> 对应状态码
+            return _mix_http_error(e)
+        return json_bytes({"ok": True, "item": detail["item"], "detail": detail}) + (None, None, None)
+
+    # 浇筑详情（含拒因、修订票史、旁证附页边、门闩结论）
+    if method == "GET" and (
+        path == "/api/casts/detail" or re.fullmatch(r"/api/casts/\d+/detail", path)
+    ):
+        try:
+            _auth_read()
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 401) + (None, None, None)
+        m_id = re.fullmatch(r"/api/casts/(\d+)/detail", path)
+        ref = (req.query.get("cast_no") or req.query.get("id") or req.query.get("ref")
+               or (m_id.group(1) if m_id else None))
+        try:
+            return json_bytes(casts_svc.cast_detail(ref)) + (None, None, None)
+        except Exception as e:
+            return _mix_http_error(e)
+
+    # 拆模页旁证预检（只读）
+    if method == "GET" and path == "/api/demolds/preflight":
+        try:
+            _auth_read()
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 401) + (None, None, None)
+        return json_bytes(demolds_svc.preflight(req.query.get("cast_no") or "")) + (None, None, None)
+
+    # 旁证附页：跨表边列表 / 修订票史
+    if method == "GET" and path == "/api/mix/witnesses":
+        try:
+            _auth_read()
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 401) + (None, None, None)
+        return json_bytes({"items": mix_witness.list_edges(
+            cast_no=req.query.get("cast_no") or None)}) + (None, None, None)
+    if method == "GET" and path == "/api/mix/revisions":
+        try:
+            _auth_read()
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 401) + (None, None, None)
+        return json_bytes({"items": mix_witness.list_revisions(
+            cast_no=req.query.get("cast_no") or None,
+            include_baseline=str(req.query.get("include_baseline") or "").lower()
+            in ("1", "true", "yes"))}) + (None, None, None)
+
+    # 旁证边跨表联查 · 双写账实对账
+    if method == "GET" and path == "/api/mix/reconcile":
+        try:
+            _auth_read()
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 401) + (None, None, None)
+        return json_bytes(mix_witness.reconcile()) + (None, None, None)
+
+    # 乙路径：旁路账册意图（提交=双写两轨影子票，正式零改）
+    if method == "POST" and path in ("/api/mix/intent", "/api/mix/intents"):
+        try:
+            u = _auth_write()
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        try:
+            return json_bytes(mix_ledger.submit_intent(body or {}, u["username"])) + (None, None, None)
+        except Exception as e:
+            return _mix_http_error(e)
+    if method == "GET" and path in ("/api/mix/intents", "/api/mix/intent"):
+        try:
+            _auth_read()
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 401) + (None, None, None)
+        return json_bytes({"items": mix_ledger.list_intents()}) + (None, None, None)
+
+    m_promo = re.fullmatch(r"/api/mix/intents/(\d+)/(promote|reject)", path)
+    if method == "POST" and m_promo:
+        try:
+            u = _auth_write()
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        intent_id = int(m_promo.group(1))
+        action = m_promo.group(2)
+        try:
+            if action == "promote":
+                witness = (body or {}).get("witness")
+                result = mix_ledger.promote_intent(intent_id, u["username"], witness=witness)
+            else:
+                result = mix_ledger.reject_intent(
+                    intent_id, u["username"], str((body or {}).get("reason") or ""))
+            return json_bytes({"ok": True, "result": result}) + (None, None, None)
+        except Exception as e:
+            return _mix_http_error(e)
 
     from services import API_MAP
     for slug, modname in API_MAP.items():

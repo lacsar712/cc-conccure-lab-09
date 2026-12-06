@@ -15,21 +15,38 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
-      <div id="data-table"></div>
+      <div class="card-head">
+        <h2>拆模历史 · 配比旁证快照</h2>
+        <button type="button" id="btn-refresh">刷新</button>
+      </div>
+      <p class="form-hint">每条拆模编号在落号时读取浇筑单的旁证集合，快照当时正式配比与修订票 id；无旁证新配一律拒绝落号，历史表不会把它刷成“可落号假绿”。</p>
+      <div class="table-wrap" id="data-table"></div>
     </section>
+
     <section class="card">
-      <h2>本工序写入</h2>
+      <h2>落号前旁证预检（只读）</h2>
+      <div class="row">
+        <label>关联浇筑单 cast_no<input id="preflight-cast" placeholder="如 CAST-01" /></label>
+        <button type="button" id="btn-preflight">旁证预检</button>
+      </div>
+      <div id="preflight-out" class="muted" style="margin-top:10px">输入浇筑单号，预检活配 / 活跃修订票 / 有效旁证边是否三对齐。</div>
+    </section>
+
+    <section class="card">
+      <h2>本工序写入（提交时服务端强校验旁证门闩）</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>demold_no<input name="demold_no" type="text" required /></label>
         <label>cast_no<input name="cast_no" type="text" required /></label>
         <label>mark_code<input name="mark_code" type="text" required /></label>
         <label>status<input name="status" type="text" required /></label>
         <label>note<input name="note" type="text" /></label>
-        <button type="submit" data-write-only>提交写入</button>
+        <button type="submit" data-write-only>提交拆模编号</button>
       </form>
+      <p class="form-hint">若该浇筑单存在“只改活配比、漏挂旁证边”的新配，提交将被拒（HTTP 400，拒因含“旁证”），且不产生拆模记录。</p>
     </section>
+
     <section class="card">
       <h2>工序汇总</h2>
       <pre id="summary-box" class="mono"></pre>

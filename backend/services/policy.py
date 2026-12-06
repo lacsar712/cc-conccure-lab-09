@@ -10,7 +10,19 @@ ALLOWED = {
     'strength_grade': ['失败', '已完成', '已封', '已签发', '待上架', '待入', '待压', '待开', '待成', '待捻', '待校', '待测', '待记', '待走', '未判', '未检', '未测', '未清', '未满', '未稳', '未记', '未评', '未齐', '正式', '草稿', '试凝', '试拆', '试焙', '试煮', '试配', '进行中', '降温中'],
     'age_ledger': ['失败', '已完成', '已封', '已签发', '待上架', '待入', '待压', '待开', '待成', '待捻', '待校', '待测', '待记', '待走', '未判', '未检', '未测', '未清', '未满', '未稳', '未记', '未评', '未齐', '正式', '草稿', '试凝', '试拆', '试焙', '试煮', '试配', '进行中', '降温中'],
     'report_issue': ['失败', '已完成', '已封', '已签发', '待上架', '待入', '待压', '待开', '待成', '待捻', '待校', '待测', '待记', '待走', '未判', '未检', '未测', '未清', '未满', '未稳', '未记', '未评', '未齐', '正式', '草稿', '试凝', '试拆', '试焙', '试煮', '试配', '进行中', '降温中'],
+    # ===== 配比改配 · 见证旁证域状态词（conccure-09）=====
+    'cast_mix_revision': ['active', 'archived'],
+    'mix_witness_edge': ['valid', 'void'],
+    'mix_change_intent': ['pending', 'promoted', 'rejected'],
+    'mix_shadow_ticket': ['shadow', 'promoted', 'void'],
 }
+
+# 旁证边必备两要素：见证人 + 旁证凭据（记录号/证据引用）。空则旁证空，正式配比不改。
+MIX_WITNESS_REQUIRED_FIELDS = ('witness_name', 'witness_ref')
+# 建档/种子/回填基线票：记录浇筑当刻原配，允许暂不挂旁证边；
+# 但凡经改配写口产生的 active 票（alpha / beta-promote）必须挂 valid 旁证边。
+MIX_BASELINE_SOURCES = ('create-baseline', 'seed-baseline', 'backfill-baseline')
+MIX_GUARD_KIND = '配比旁证'
 
 
 def validate_status(table: str, status: str) -> None:

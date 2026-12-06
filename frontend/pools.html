@@ -15,10 +15,20 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
+
     <section class="card">
-      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
-      <div id="data-table"></div>
+      <div class="card-head">
+        <h2>在仓数据 · 配比链徽标（池 → 拆模 → 浇筑 → 旁证集合）</h2>
+        <button type="button" id="btn-refresh">刷新</button>
+      </div>
+      <p class="form-hint">
+        徽标沿跨表链联查得出：<span class="badge ok">新配已旁证</span> 链上正式改配票挂有效见证边；
+        <span class="badge base">基线配</span> 浇筑原配基线；
+        <span class="badge bad">无假新配徽·旁证缺失</span> 上游存在只改活配比、漏挂旁证的新配——本页绝不显示绿色“新配”徽。
+      </p>
+      <div class="table-wrap" id="data-table"></div>
     </section>
+
     <section class="card">
       <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
@@ -30,6 +40,15 @@
         <button type="submit" data-write-only>提交写入</button>
       </form>
     </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>配比旁证账实对账</h2>
+        <button type="button" id="btn-reconcile">执行对账</button>
+      </div>
+      <div id="reconcile-out" class="muted">对账覆盖浇筑活配、修订票、旁证边、乙路径双轨影子票与拆模快照。</div>
+    </section>
+
     <section class="card">
       <h2>工序汇总</h2>
       <pre id="summary-box" class="mono"></pre>

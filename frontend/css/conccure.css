@@ -32,3 +32,35 @@ body:not(.login-shell){display:grid;grid-template-columns:1fr 240px}
 .drawer a.active,.drawer a:hover{background:rgba(126,182,201,.15);color:var(--accent)}
 .brand{display:block;font-weight:700;color:var(--accent);margin-bottom:12px}
 
+/* ===== conccure-09 配比旁证域 ===== */
+.table-wrap{overflow-x:auto}
+.table-wrap table{min-width:560px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px;white-space:nowrap}
+.badge.ok{border-color:#6fbf8f;color:#93dcb0;background:#2f5d3a33}
+.badge.bad{border-color:#d06a5a;color:#ec9a8a;background:#5a2a2a44}
+.badge.base{border-color:var(--accent);color:var(--accent);background:#7eb6c914}
+.badge.muted{color:var(--muted)}
+.guard-box{border-radius:10px;padding:10px 12px;margin:10px 0;border:1px solid var(--line);font-size:13px}
+.guard-box.ok{border-color:#6fbf8f;background:#2f5d3a22}
+.guard-box.bad{border-color:#d06a5a;background:#5a2a2a33}
+.guard-box ul{margin:6px 0 0;padding-left:18px}
+.detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 16px;font-size:13px;margin:8px 0}
+.detail-grid .k{color:var(--muted);margin-right:6px}
+.subhead{font-size:14px;font-weight:700;margin:14px 0 6px;color:var(--accent)}
+.reject-item{border-left:3px solid #d06a5a;padding:7px 10px;margin:6px 0;background:#5a2a2a22;border-radius:6px;font-size:13px}
+.reject-item .rj-meta{color:var(--muted);font-size:12px;margin-top:2px}
+.edge-hash{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted)}
+.btn-mini{padding:4px 10px;font-size:12px;border-radius:6px;margin:2px 2px 2px 0;font-weight:600}
+.btn-ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.row-actions{display:flex;gap:4px;flex-wrap:wrap}
+.form-hint{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.6}
+.track-chip{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11px;border:1px solid var(--line);margin-right:4px}
+.track-chip.book{border-color:#7eb6c9;color:var(--accent)}
+.track-chip.reality{border-color:#b9a0d0;color:#cbb6e0}
+.intent-status{font-weight:700}
+.intent-status.pending{color:#e0b06a}
+.intent-status.promoted{color:#93dcb0}
+.intent-status.rejected{color:#ec9a8a}
+.inline-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.inline-row label{flex:1;min-width:140px}
+

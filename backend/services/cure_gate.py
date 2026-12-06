@@ -27,12 +27,15 @@ def snapshot(ref: str = "") -> dict[str, Any]:
             "detail": ("已有记录" if ok else "尚无记录") + (f" · 引用={ref}" if ref else ""),
         })
     from services.rules import rules_bundle
+    from services import mix_witness
+    mix_guard = mix_witness.guard_report()
     return {
         "ref": ref,
         "pages": out,
         "rules": rules_bundle(),
+        "mix_guard": mix_guard,
         "readiness": {
-            "summary_zh": "联读齐套概览（基线占位，功能题再钉门闩）",
+            "summary_zh": "联读齐套概览 · 配比旁证门闩：" + mix_guard["summary_zh"],
             "checks": checks,
         },
     }
@@ -48,10 +51,20 @@ def triage() -> dict[str, Any]:
     for e in all_rule_entries():
         if e.get("status") in {"草稿", "试焙", "试煮", "试凝", "试拆", "试配", "失败"}:
             items.append({"kind": "规则提示", "ref": e["slug"], "text": e["hint"]})
+    # 配比旁证三层门闩（casts_svc / demolds_svc / mix_witness 对账）的红项进阻断队列
+    for f in snap.get("mix_guard", {}).get("findings", []):
+        items.append({
+            "kind": "配比旁证" if f.get("severity") == "hard" else "旁证提示",
+            "ref": f.get("cast_no") or f.get("demold_no") or f.get("kind"),
+            "text": f"[{f.get('layer', '')}] {f.get('detail', '')}",
+        })
     return {"count": len(items), "items": items}
 
 
 def board() -> dict[str, Any]:
     t = triage()
     from services.rules import rules_bundle
-    return {"title": '混凝土试块养护台', "triage": t, "chain": '试块浇筑 → 拆模编号 → 标养入池 → 同条件养护 → 抗压破型 → 强度评定 → 龄期台账 → 报告签发', "rules": rules_bundle()}
+    from services import mix_witness
+    return {"title": '混凝土试块养护台', "triage": t,
+            "mix_guard": mix_witness.guard_report(),
+            "chain": '试块浇筑 → 拆模编号 → 标养入池 → 同条件养护 → 抗压破型 → 强度评定 → 龄期台账 → 报告签发', "rules": rules_bundle()}
